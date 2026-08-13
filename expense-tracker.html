@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger — Expense Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Special+Elite&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F2E9;
+    --paper-2:#EFE9DA;
+    --ink:#22201B;
+    --ink-soft:#5A554A;
+    --green:#2E4A34;
+    --green-light:#E4EBE0;
+    --rust:#B0402E;
+    --rust-light:#F5E1DB;
+    --gold:#B98A2E;
+    --line:#D8D0BC;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper-2);
+    font-family:'Inter',sans-serif;
+    color:var(--ink);
+    padding:32px 16px 64px;
+  }
+  .wrap{
+    max-width:720px;
+    margin:0 auto;
+  }
+  .masthead{
+    text-align:center;
+    margin-bottom:28px;
+  }
+  .masthead h1{
+    font-family:'Special Elite',monospace;
+    font-size:30px;
+    letter-spacing:1px;
+    margin:0 0 4px;
+    color:var(--ink);
+  }
+  .masthead p{
+    font-family:'Courier Prime',monospace;
+    font-size:12px;
+    letter-spacing:3px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0;
+  }
+
+  .summary{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:1px;
+    background:var(--ink);
+    border-radius:var(--radius);
+    overflow:hidden;
+    margin-bottom:24px;
+    box-shadow:0 1px 0 var(--line);
+  }
+  .summary .cell{
+    background:var(--paper);
+    padding:16px 12px;
+    text-align:center;
+  }
+  .summary .cell .label{
+    font-family:'Courier Prime',monospace;
+    font-size:10px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .summary .cell .value{
+    font-family:'Special Elite',monospace;
+    font-size:22px;
+  }
+  .summary .cell.spent .value{ color:var(--rust); }
+  .summary .cell.count .value{ color:var(--ink); }
+  .summary .cell.avg .value{ color:var(--green); }
+
+  .receipt{
+    background:var(--paper);
+    border-radius:var(--radius);
+    padding:24px 24px 8px;
+    position:relative;
+    box-shadow:0 2px 0 var(--line);
+    margin-bottom:20px;
+  }
+  .receipt-title{
+    font-family:'Special Elite',monospace;
+    font-size:14px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 16px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .receipt-title::after{
+    content:'';
+    flex:1;
+    border-top:1px dashed var(--line);
+  }
+
+  form{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  form .full{ grid-column:1 / -1; }
+  label{
+    display:block;
+    font-family:'Courier Prime',monospace;
+    font-size:11px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+  }
+  input, select{
+    width:100%;
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:6px;
+    padding:10px 10px;
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    color:var(--ink);
+  }
+  input:focus, select:focus{
+    outline:none;
+    border-color:var(--green);
+  }
+  .err{
+    color:var(--rust);
+    font-size:12px;
+    margin-top:4px;
+    display:none;
+  }
+  button.submit{
+    grid-column:1 / -1;
+    margin-top:4px;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    border-radius:6px;
+    padding:12px;
+    font-family:'Courier Prime',monospace;
+    font-size:13px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:background .15s;
+  }
+  button.submit:hover{ background:var(--green); }
+  button.submit:active{ transform:scale(0.99); }
+
+  .filters{
+    display:flex;
+    gap:8px;
+    margin:20px 0 12px;
+    flex-wrap:wrap;
+  }
+  .filters select{
+    width:auto;
+    flex:1;
+    min-width:140px;
+  }
+
+  .list-title{
+    font-family:'Special Elite',monospace;
+    font-size:14px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 10px;
+  }
+
+  .line-item{
+    display:grid;
+    grid-template-columns:1fr auto auto;
+    align-items:center;
+    gap:12px;
+    padding:12px 0;
+    border-bottom:1px dashed var(--line);
+  }
+  .line-item:last-child{ border-bottom:none; }
+  .li-main .desc{
+    font-size:14px;
+    font-weight:500;
+    color:var(--ink);
+  }
+  .li-main .meta{
+    font-family:'Courier Prime',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .tag{
+    display:inline-block;
+    font-family:'Courier Prime',monospace;
+    font-size:10px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    padding:2px 7px;
+    border-radius:10px;
+    background:var(--green-light);
+    color:var(--green);
+    margin-right:6px;
+  }
+  .amount{
+    font-family:'Courier Prime',monospace;
+    font-size:15px;
+    font-weight:700;
+    color:var(--rust);
+    white-space:nowrap;
+  }
+  .del-btn{
+    background:none;
+    border:none;
+    cursor:pointer;
+    color:var(--ink-soft);
+    font-size:16px;
+    padding:4px 6px;
+    line-height:1;
+    border-radius:4px;
+  }
+  .del-btn:hover{ color:var(--rust); background:var(--rust-light); }
+
+  .empty{
+    text-align:center;
+    padding:36px 12px;
+    color:var(--ink-soft);
+    font-family:'Courier Prime',monospace;
+    font-size:13px;
+  }
+
+  .perf{
+    height:14px;
+    background:
+      radial-gradient(circle at 8px 0, transparent 7px, var(--paper-2) 7px) 0 -7px / 16px 14px repeat-x;
+  }
+
+  .footer-total{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding:14px 0 6px;
+    font-family:'Courier Prime',monospace;
+  }
+  .footer-total .lbl{
+    font-size:12px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .footer-total .val{
+    font-size:20px;
+    font-weight:700;
+    color:var(--ink);
+  }
+
+  @media (max-width:480px){
+    form{ grid-template-columns:1fr; }
+    .summary{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <h1>The Ledger</h1>
+    <p>a running record of where it went</p>
+  </div>
+
+  <div class="summary">
+    <div class="cell spent">
+      <div class="label">Total spent</div>
+      <div class="value" id="sumTotal">Rs0.00</div>
+    </div>
+    <div class="cell count">
+      <div class="label">Entries</div>
+      <div class="value" id="sumCount">0</div>
+    </div>
+    <div class="cell avg">
+      <div class="label">Avg / entry</div>
+      <div class="value" id="sumAvg">Rs0.00</div>
+    </div>
+  </div>
+
+  <div class="receipt">
+    <h2 class="receipt-title">New entry</h2>
+    <form id="expenseForm" novalidate>
+      <div class="full">
+        <label for="desc">Description</label>
+        <input type="text" id="desc" placeholder="e.g. Coffee with Sam">
+        <div class="err" id="descErr">Enter a description.</div>
+      </div>
+      <div>
+        <label for="amount">Amount</label>
+        <input type="number" id="amount" step="0.01" min="0" placeholder="0.00">
+        <div class="err" id="amountErr">Enter an amount greater than 0.</div>
+      </div>
+      <div>
+        <label for="category">Category</label>
+        <select id="category">
+          <option>Food</option>
+          <option>Transport</option>
+          <option>Housing</option>
+          <option>Utilities</option>
+          <option>Health</option>
+          <option>Entertainment</option>
+          <option>Shopping</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="full">
+        <label for="date">Date</label>
+        <input type="date" id="date">
+      </div>
+      <button type="submit" class="submit">Add expense</button>
+    </form>
+  </div>
+
+  <div class="receipt">
+    <h2 class="receipt-title">History</h2>
+    <div class="filters">
+      <select id="filterCategory">
+        <option value="all">All categories</option>
+        <option>Food</option>
+        <option>Transport</option>
+        <option>Housing</option>
+        <option>Utilities</option>
+        <option>Health</option>
+        <option>Entertainment</option>
+        <option>Shopping</option>
+        <option>Wi-Fi Bill</option>
+        <option>Other</option>
+      </select>
+      <select id="sortBy">
+        <option value="date-desc">Newest first</option>
+        <option value="date-asc">Oldest first</option>
+        <option value="amount-desc">Highest amount</option>
+        <option value="amount-asc">Lowest amount</option>
+      </select>
+    </div>
+    <div id="listContainer"></div>
+    <div class="perf"></div>
+    <div class="footer-total">
+      <span class="lbl">Shown total</span>
+      <span class="val" id="shownTotal">Rs0.00</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let expenses = [];
+const STORAGE_KEY = 'ledger:expenses';
+
+const form = document.getElementById('expenseForm');
+const descInput = document.getElementById('desc');
+const amountInput = document.getElementById('amount');
+const categoryInput = document.getElementById('category');
+const dateInput = document.getElementById('date');
+const listContainer = document.getElementById('listContainer');
+const filterCategory = document.getElementById('filterCategory');
+const sortBy = document.getElementById('sortBy');
+
+dateInput.valueAsDate = new Date();
+
+function fmt(n){
+  return 'Rs' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+async function load(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    expenses = res && res.value ? JSON.parse(res.value) : [];
+  }catch(e){
+    expenses = [];
+  }
+  render();
+}
+
+async function save(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(expenses), false);
+  }catch(e){
+    console.error('Could not save expenses', e);
+  }
+}
+
+function render(){
+  const cat = filterCategory.value;
+  let items = cat === 'all' ? expenses.slice() : expenses.filter(e => e.category === cat);
+
+  const sort = sortBy.value;
+  items.sort((a,b) => {
+    if(sort === 'date-desc') return b.date.localeCompare(a.date);
+    if(sort === 'date-asc') return a.date.localeCompare(b.date);
+    if(sort === 'amount-desc') return b.amount - a.amount;
+    if(sort === 'amount-asc') return a.amount - b.amount;
+  });
+
+  listContainer.innerHTML = '';
+  if(items.length === 0){
+    listContainer.innerHTML = '<div class="empty">No entries yet. Add your first expense above.</div>';
+  } else {
+    items.forEach(exp => {
+      const row = document.createElement('div');
+      row.className = 'line-item';
+      const d = new Date(exp.date + 'T00:00:00');
+      const dateStr = d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+      row.innerHTML = `
+        <div class="li-main">
+          <div class="desc">${escapeHtml(exp.description)}</div>
+          <div class="meta"><span class="tag">${escapeHtml(exp.category)}</span>${dateStr}</div>
+        </div>
+        <div class="amount">${fmt(exp.amount)}</div>
+        <button class="del-btn" aria-label="Delete entry" data-id="${exp.id}">✕</button>
+      `;
+      listContainer.appendChild(row);
+    });
+  }
+
+  const totalAll = expenses.reduce((s,e) => s + e.amount, 0);
+  const shownTotal = items.reduce((s,e) => s + e.amount, 0);
+  document.getElementById('sumTotal').textContent = fmt(totalAll);
+  document.getElementById('sumCount').textContent = expenses.length;
+  document.getElementById('sumAvg').textContent = expenses.length ? fmt(totalAll / expenses.length) : fmt(0);
+  document.getElementById('shownTotal').textContent = fmt(shownTotal);
+
+  listContainer.querySelectorAll('.del-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-id');
+      expenses = expenses.filter(e => String(e.id) !== id);
+      await save();
+      render();
+    });
+  });
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  let valid = true;
+
+  const desc = descInput.value.trim();
+  const amountVal = parseFloat(amountInput.value);
+
+  document.getElementById('descErr').style.display = 'none';
+  document.getElementById('amountErr').style.display = 'none';
+
+  if(!desc){
+    document.getElementById('descErr').style.display = 'block';
+    valid = false;
+  }
+  if(!amountVal || amountVal <= 0 || isNaN(amountVal)){
+    document.getElementById('amountErr').style.display = 'block';
+    valid = false;
+  }
+  if(!valid) return;
+
+  expenses.push({
+    id: Date.now(),
+    description: desc,
+    amount: Math.round(amountVal * 100) / 100,
+    category: categoryInput.value,
+    date: dateInput.value || new Date().toISOString().slice(0,10)
+  });
+
+  await save();
+  form.reset();
+  dateInput.valueAsDate = new Date();
+  categoryInput.value = 'Food';
+  render();
+});
+
+filterCategory.addEventListener('change', render);
+sortBy.addEventListener('change', render);
+
+load();
+</script>
+</body>
+</html>
